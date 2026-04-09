@@ -1,0 +1,5 @@
+add_executable(diag_coords ${PROJECT_SOURCE_DIR}/tests/diag_coords.c)
+target_link_libraries(diag_coords PRIVATE GDAL::GDAL)
+if(MSVC)
+    target_compile_definitions(diag_coords PRIVATE _CRT_SECURE_NO_WARNINGS)
+endif()

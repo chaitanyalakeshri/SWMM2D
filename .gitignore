@@ -1,0 +1,44 @@
+# Temp files (local review docs, scratch work)
+temp/
+
+# Build directories
+build/
+build_test/
+install/
+cmake-build-*/
+out/
+
+# IDE files
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.sln
+*.vcxproj*
+
+# Compiled objects
+*.o
+*.obj
+*.dll
+*.so
+*.dylib
+*.lib
+*.exe
+*.out
+
+# macOS
+.DS_Store
+
+# Binary output files
+*.bin
+*.dat.out
+
+# Large PDF documentation (tracked via docs/ but can be excluded if repo size matters)
+# docs/reference_manuals/*.pdf
+# docs/apps_manual/*.pdf
+
+tests/
+
+# Interactive documentation site
+mesh-explainer/

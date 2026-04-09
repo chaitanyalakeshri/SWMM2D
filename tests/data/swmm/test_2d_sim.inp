@@ -1,0 +1,170 @@
+[TITLE]
+;;Project Title/Notes
+SWMM2D Test Network - Chelsea/Battersea AOI
+Simple 1D network for 2D simulation testing
+
+[OPTIONS]
+;;Option             Value
+FLOW_UNITS           CMS
+INFILTRATION         HORTON
+FLOW_ROUTING         DYNWAVE
+LINK_OFFSETS         ELEVATION
+MIN_SLOPE            0
+ALLOW_PONDING        YES
+SKIP_STEADY_STATE    NO
+
+START_DATE           03/24/2026
+START_TIME           00:00:00
+REPORT_START_DATE    03/24/2026
+REPORT_START_TIME    00:00:00
+END_DATE             03/25/2026
+END_TIME             00:00:00
+SWEEP_START          01/01
+SWEEP_END            12/31
+DRY_DAYS             0
+REPORT_STEP          00:15:00
+WET_STEP             00:05:00
+DRY_STEP             01:00:00
+ROUTING_STEP         0:00:20 
+RULE_STEP            00:00:00
+
+INERTIAL_DAMPING     PARTIAL
+NORMAL_FLOW_LIMITED  BOTH
+FORCE_MAIN_EQUATION  H-W
+VARIABLE_STEP        0.75
+LENGTHENING_STEP     0
+MIN_SURFAREA         1.167000
+MAX_TRIALS           8
+HEAD_TOLERANCE       0.001500
+SYS_FLOW_TOL         5
+LAT_FLOW_TOL         5
+MINIMUM_STEP         0.5
+THREADS              1
+
+[EVAPORATION]
+;;Data Source    Parameters
+;;-------------- ----------------
+CONSTANT         0.0
+DRY_ONLY         NO
+
+[RAINGAGES]
+;;Name           Format    Interval SCF      Source    
+;;-------------- --------- ------ ------ ----------
+RG1              INTENSITY 01:00    1.0      TIMESERIES RED#DesignStorm 
+
+[SUBCATCHMENTS]
+;;Name           Rain Gage        Outlet           Area     %Imperv  Width    %Slope   CurbLen  SnowPack        
+;;-------------- ---------------- ---------------- -------- -------- -------- -------- -------- ----------------
+S2               RG1              J2               8.0      85.0     400.0    0.3      0.0                      
+
+[SUBAREAS]
+;;Subcatchment   N-Imperv   N-Perv     S-Imperv   S-Perv     PctZero    RouteTo    PctRouted 
+;;-------------- ---------- ---------- ---------- ---------- ---------- ---------- ----------
+S2               0.012      0.2        1.5        5.0        30.0       OUTLET    
+
+[INFILTRATION]
+;;Subcatchment   Param1     Param2     Param3     Param4     Param5    
+;;-------------- ---------- ---------- ---------- ---------- ----------
+S2               50.0       2.0        4.0        7.0        0.0       
+
+[JUNCTIONS]
+;;Name           Elevation  MaxDepth   InitDepth  SurDepth   Aponded   
+;;-------------- ---------- ---------- ---------- ---------- ----------
+J1               3.2        1.3        0.0        1.5        200.0     
+J2               3.3        0.8        0.0        1.5        200.0     
+
+[OUTFALLS]
+;;Name           Elevation  Type       Stage Data       Gated    Route To        
+;;-------------- ---------- ---------- ---------------- -------- ----------------
+Out1             3.0        FREE                        NO                       
+
+[CONDUITS]
+;;Name           From Node        To Node          Length     Roughness  InOffset   OutOffset  InitFlow   MaxFlow   
+;;-------------- ---------------- ---------------- ---------- ---------- ---------- ---------- ---------- ----------
+1                J1               Out1             150.0      0.01       3.2        3.0        0.0        0.0       
+C1               J1               J2               550.0      0.013      3.2        3.3        0.0        0.0       
+
+[XSECTIONS]
+;;Link           Shape        Geom1            Geom2      Geom3      Geom4      Barrels    Culvert   
+;;-------------- ------------ ---------------- ---------- ---------- ---------- ---------- ----------
+1                CIRCULAR     0.5              0.0        0.0        0.0        1          0         
+C1               CIRCULAR     0.5              0.0        0.0        0.0        1          0         
+
+[INFLOWS]
+;;Node           Constituent      Time Series      Type     Mfactor  Sfactor  Baseline Pattern
+;;-------------- ---------------- ---------------- -------- -------- -------- -------- --------
+J1               FLOW             J1_Inflow        FLOW     1.0      1.0              
+J2               FLOW             J2_Inflow        FLOW     1.0      1.0              
+
+[TIMESERIES]
+;;Name           Date       Time       Value     
+;;-------------- ---------- ---------- ----------
+RED#DesignStorm             0:00       0.0       
+RED#DesignStorm             2:00       2.0       
+RED#DesignStorm             4:00       3.0       
+RED#DesignStorm             6:00       2.0       
+RED#DesignStorm             8:00       0.0       
+;
+J1_Inflow                   0:00       0.03      
+J1_Inflow                   4:00       0.03      
+J1_Inflow                   5:00       0.10      
+J1_Inflow                   6:00       0.25      
+J1_Inflow                   7:00       0.35      
+J1_Inflow                   12:00      0.35      
+J1_Inflow                   18:00      0.15      
+J1_Inflow                   22:00      0.03      
+J1_Inflow                   24:00      0.03      
+;
+J2_Inflow                   0:00       0.02      
+J2_Inflow                   6:00       0.02      
+J2_Inflow                   7:00       0.08      
+J2_Inflow                   8:00       0.20      
+J2_Inflow                   9:00       0.25      
+J2_Inflow                   12:00      0.25      
+J2_Inflow                   18:00      0.10      
+J2_Inflow                   22:00      0.02      
+J2_Inflow                   24:00      0.02      
+
+[REPORT]
+;;Reporting Options
+SUBCATCHMENTS ALL
+NODES ALL
+LINKS ALL
+
+[TAGS]
+
+[MAP]
+DIMENSIONS 527953.485 177126.630 528372.878 178150.525
+Units      None
+
+[COORDINATES]
+;;Node           X-Coord            Y-Coord           
+;;-------------- ------------------ ------------------
+J1               528182.778         177900.695        
+J2               528223.681         177999.332        
+Out1             528184.971         177793.263        
+
+[VERTICES]
+;;Link           X-Coord            Y-Coord           
+;;-------------- ------------------ ------------------
+
+[Polygons]
+;;Subcatchment   X-Coord            Y-Coord           
+;;-------------- ------------------ ------------------
+S2               528015.003         177869.876        
+S2               528199.379         178103.984        
+S2               528353.814         177884.877        
+S2               528041.578         177813.249        
+S2               527972.549         177798.309        
+
+[SYMBOLS]
+;;Gage           X-Coord            Y-Coord           
+;;-------------- ------------------ ------------------
+RG1              528125.602         177896.730        
+
+
+[PROFILES]
+;;Name           Links     
+;;-------------- ----------
+"Profile1        " C1 1
+"Profile1        " C1 1
