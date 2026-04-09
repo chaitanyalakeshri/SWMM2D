@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SWMM2D Mesh Explainer</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav id="sidebar">
+        <div class="logo">
+            <h2>SWMM2D</h2>
+            <span class="subtitle">Mesh Explainer</span>
+        </div>
+        <ul id="lesson-nav">
+            <li class="active" data-lesson="intro">
+                <span class="num">0</span> Introduction
+            </li>
+            <li data-lesson="delaunay">
+                <span class="num">1</span> Delaunay Triangulation
+            </li>
+            <li data-lesson="cdt">
+                <span class="num">2</span> Constrained Delaunay
+            </li>
+            <li data-lesson="sizefield">
+                <span class="num">3</span> Size Field
+            </li>
+            <li data-lesson="refinement">
+                <span class="num">4</span> Ruppert's Refinement
+            </li>
+            <li data-lesson="pipeline">
+                <span class="num">5</span> Full Pipeline
+            </li>
+        </ul>
+        <div class="nav-footer">
+            <p>Part of the SWMM2D project</p>
+        </div>
+    </nav>
+
+    <main id="content">
+        <!-- Lesson 0: Introduction -->
+        <section id="lesson-intro" class="lesson active">
+            <div class="lesson-text">
+                <h1>What is Meshing?</h1>
+                <p>In computational flood modelling, we need to divide the terrain surface into small pieces &mdash; <strong>elements</strong> &mdash; so we can solve the shallow water equations numerically on each one.</p>
+                <p>SWMM2D uses <strong>unstructured triangular meshes</strong>. Unlike a regular grid, triangles can vary in size and shape to conform to complex boundaries and adapt to terrain features.</p>
+                <div class="concept-box">
+                    <h3>Why Triangles?</h3>
+                    <ul>
+                        <li><strong>Boundary conformity</strong> &mdash; triangles can exactly follow irregular coastlines, buildings, and embankments</li>
+                        <li><strong>Adaptive resolution</strong> &mdash; small triangles in steep/complex areas, large ones in flat plains</li>
+                        <li><strong>Mathematical guarantees</strong> &mdash; Delaunay triangulation maximizes minimum angles, giving well-shaped elements</li>
+                    </ul>
+                </div>
+                <p>This interactive guide walks through each stage of the SWMM2D meshing pipeline. Click on the 3D canvas to interact, and use the controls to explore each concept.</p>
+                <div class="nav-buttons">
+                    <button class="btn next-lesson" data-target="delaunay">Start Learning &rarr;</button>
+                </div>
+            </div>
+            <div class="lesson-canvas">
+                <canvas id="canvas-intro"></canvas>
+                <div class="canvas-hint">Rotate: drag &middot; Zoom: scroll</div>
+            </div>
+        </section>
+
+        <!-- Lesson 1: Delaunay Triangulation -->
+        <section id="lesson-delaunay" class="lesson">
+            <div class="lesson-text">
+                <h1>Delaunay Triangulation</h1>
+                <p>Given a set of points, there are many ways to connect them into triangles. The <strong>Delaunay triangulation</strong> is the one that produces the <em>best-shaped</em> triangles &mdash; it avoids long, thin slivers by maximizing the smallest angle across the entire mesh.</p>
+
+                <div class="concept-box">
+                    <h3>The Key Rule: Circumcircles</h3>
+                    <p>Every triangle has a <strong>circumcircle</strong> &mdash; the unique circle that passes through its three corners. The Delaunay rule says: <em>no other point is allowed inside any triangle's circumcircle.</em></p>
+                    <p>Toggle "Show Circumcircles" below to see this &mdash; notice how every circle is empty of other points.</p>
+                </div>
+
+                <h2>How It's Built: One Point at a Time</h2>
+                <p>We start with one huge triangle covering the whole area, then insert points one by one. Each time a new point goes in:</p>
+                <ol>
+                    <li><strong>Find the bad triangles</strong> &mdash; any triangle whose circumcircle contains the new point violates the rule</li>
+                    <li><strong>Remove them</strong> &mdash; this opens up a hole (cavity) in the mesh</li>
+                    <li><strong>Fill the hole</strong> &mdash; connect the new point to every edge around the cavity, creating fresh triangles that satisfy the rule</li>
+                </ol>
+                <p>Try it yourself &mdash; click the canvas or use the buttons below to add points and watch the triangulation rebuild itself each time.</p>
+
+                <div class="controls-panel">
+                    <h3>Try It</h3>
+                    <button id="btn-add-random" class="btn">Add Random Point</button>
+                    <button id="btn-add-10" class="btn">Add 10 Points</button>
+                    <button id="btn-show-circles" class="btn toggle">Show Circumcircles</button>
+                    <button id="btn-clear-delaunay" class="btn danger">Clear All</button>
+                    <p class="hint">Click on the 3D canvas to place points manually</p>
+                </div>
+
+                <div class="concept-box">
+                    <h3>Why This Matters for Flood Modelling</h3>
+                    <p>Thin, elongated triangles cause numerical errors in the solver &mdash; water flows in the wrong direction or pressure waves bounce unrealistically. Delaunay triangulation avoids this by producing the "fattest" possible triangles from any given set of points.</p>
+                </div>
+
+                <div class="nav-buttons">
+                    <button class="btn prev-lesson" data-target="intro">&larr; Prev</button>
+                    <button class="btn next-lesson" data-target="cdt">Next: CDT &rarr;</button>
+                </div>
+            </div>
+            <div class="lesson-canvas">
+                <canvas id="canvas-delaunay"></canvas>
+                <div class="canvas-hint">Click canvas to add points</div>
+            </div>
+        </section>
+
+        <!-- Lesson 2: Constrained Delaunay Triangulation -->
+        <section id="lesson-cdt" class="lesson">
+            <div class="lesson-text">
+                <h1>Respecting Boundaries</h1>
+                <p>The Delaunay triangulation from Lesson 1 connects points into nice triangles, but it has a problem: <strong>it ignores boundaries.</strong> The triangulation might draw edges that cut across the border of our domain.</p>
+                <p>In flood modelling, we need the mesh boundary to exactly follow the edge of our study area &mdash; rivers, embankments, buildings. These boundary edges <em>must</em> exist in the triangulation.</p>
+
+                <div class="concept-box">
+                    <h3>Constraints = Forced Edges</h3>
+                    <p>A <strong>constraint</strong> is an edge we force into the triangulation. Think of it as drawing a line that the mesh must respect, even if a normal Delaunay triangulation wouldn't include it. The boundary of the domain polygon is the most important set of constraints.</p>
+                </div>
+
+                <h2>How Constraints Are Enforced</h2>
+                <p>After building the initial triangulation, we force each boundary edge in:</p>
+                <ol>
+                    <li>Look at the required boundary edge between two points</li>
+                    <li>Find any existing mesh edges that <em>cross</em> it</li>
+                    <li><strong>Flip</strong> those crossing edges &mdash; swap the diagonal of the quadrilateral formed by two adjacent triangles &mdash; until the required edge appears</li>
+                    <li>Lock it in place so it can never be flipped away</li>
+                </ol>
+
+                <h2>Cutting Away the Outside</h2>
+                <p>Now we have boundary edges locked in. But there are still triangles <em>outside</em> the domain. We remove them by <strong>flooding outward</strong> from the edges of the big starting triangle: every triangle we can reach <em>without crossing a locked boundary edge</em> is outside the domain and gets deleted.</p>
+
+                <div class="controls-panel">
+                    <h3>Try It Step by Step</h3>
+                    <button id="btn-cdt-polygon" class="btn">1. Generate Polygon + Triangulate</button>
+                    <button id="btn-cdt-constrain" class="btn">2. Enforce Boundary Edges</button>
+                    <button id="btn-cdt-flood" class="btn">3. Remove Outside Triangles</button>
+                    <button id="btn-cdt-reset" class="btn danger">Reset</button>
+                    <div class="slider-group">
+                        <label>Polygon Sides: <span id="val-sides">6</span></label>
+                        <input type="range" id="slider-sides" min="3" max="12" value="6">
+                    </div>
+                    <p class="hint">Click buttons in order to see each stage</p>
+                </div>
+
+                <div class="nav-buttons">
+                    <button class="btn prev-lesson" data-target="delaunay">&larr; Prev</button>
+                    <button class="btn next-lesson" data-target="sizefield">Next: Size Field &rarr;</button>
+                </div>
+            </div>
+            <div class="lesson-canvas">
+                <canvas id="canvas-cdt"></canvas>
+                <div class="canvas-hint">Watch boundary enforcement step by step</div>
+            </div>
+        </section>
+
+        <!-- Lesson 3: Size Field -->
+        <section id="lesson-sizefield" class="lesson">
+            <div class="lesson-text">
+                <h1>Size Field: Where to Put Detail</h1>
+                <p>Not all parts of the terrain need the same level of detail. A flat plain can use a few big triangles, but a steep hillside needs many small ones to capture the shape accurately.</p>
+                <p>The <strong>size field</strong> is a map that tells the mesher: <em>"at this location, triangles should be this big."</em> It's the brain behind adaptive meshing.</p>
+
+                <h2>How It's Computed</h2>
+                <p>The idea is simple: <strong>measure how bumpy the terrain is at each location.</strong></p>
+                <ol>
+                    <li><strong>Look around each point</strong> &mdash; in a window around each terrain pixel, find the highest and lowest elevation</li>
+                    <li><strong>Compute the height range</strong> &mdash; the difference tells us how "rough" the terrain is locally</li>
+                    <li><strong>Map roughness to triangle size</strong> &mdash; rough terrain gets small triangles, smooth terrain gets large ones</li>
+                </ol>
+
+                <div class="concept-box">
+                    <h3>The Mapping</h3>
+                    <p>If the height range in a window exceeds the <strong>threshold</strong>, triangles are at their smallest (min size). If the terrain is completely flat, triangles are at their largest (max size). Everything in between is a smooth blend.</p>
+                </div>
+
+                <h2>Smooth Transitions</h2>
+                <p>Without any smoothing, the size field can jump abruptly &mdash; tiny triangles right next to huge ones. This creates bad mesh quality at the boundary between zones.</p>
+                <p><strong>Gradient limiting</strong> fixes this: it enforces that triangle sizes can only change gradually. The <em>growth rate</em> controls how fast sizes are allowed to increase as you move away from a fine-mesh area. Think of it like spreading paint &mdash; fine-mesh zones "bleed" outward, and the growth rate controls how quickly they fade.</p>
+
+                <div class="controls-panel">
+                    <h3>Explore the Parameters</h3>
+                    <div class="slider-group">
+                        <label>Height Threshold: <span id="val-threshold">2.0</span>m</label>
+                        <input type="range" id="slider-threshold" min="0.5" max="5" step="0.1" value="2.0">
+                    </div>
+                    <div class="slider-group">
+                        <label>Min Triangle Size: <span id="val-hmin">5</span></label>
+                        <input type="range" id="slider-hmin" min="2" max="15" step="1" value="5">
+                    </div>
+                    <div class="slider-group">
+                        <label>Max Triangle Size: <span id="val-hmax">50</span></label>
+                        <input type="range" id="slider-hmax" min="20" max="80" step="1" value="50">
+                    </div>
+                    <div class="slider-group">
+                        <label>Growth Rate: <span id="val-growth">0.3</span></label>
+                        <input type="range" id="slider-growth" min="0.05" max="0.8" step="0.05" value="0.3">
+                    </div>
+                    <button id="btn-sf-toggle" class="btn toggle">Toggle: Terrain / Size Field</button>
+                    <button id="btn-sf-gradient" class="btn toggle">Show Gradient Limiting</button>
+                    <p class="hint">Toggle to size field view &mdash; red = small triangles (steep), blue = large triangles (flat)</p>
+                </div>
+
+                <div class="nav-buttons">
+                    <button class="btn prev-lesson" data-target="cdt">&larr; Prev</button>
+                    <button class="btn next-lesson" data-target="refinement">Next: Refinement &rarr;</button>
+                </div>
+            </div>
+            <div class="lesson-canvas">
+                <canvas id="canvas-sizefield"></canvas>
+                <div class="canvas-hint">Drag to rotate terrain &middot; Adjust sliders to see effect</div>
+            </div>
+        </section>
+
+        <!-- Lesson 4: Ruppert's Refinement -->
+        <section id="lesson-refinement" class="lesson">
+            <div class="lesson-text">
+                <h1>Refinement: Fixing Bad Triangles</h1>
+                <p>After creating the boundary-conforming mesh (Lesson 2), we usually have a coarse mesh with many poorly-shaped or oversized triangles. <strong>Refinement</strong> fixes this by strategically inserting new points to split bad triangles into better ones.</p>
+
+                <div class="concept-box">
+                    <h3>What Makes a Triangle "Bad"?</h3>
+                    <p>A triangle is bad if it's too <strong>thin and pointy</strong>. We measure this by its smallest angle &mdash; if any angle is below the minimum threshold (21&deg; in SWMM2D), the triangle needs fixing. A triangle is also bad if it's <strong>too large</strong> for its location according to the size field.</p>
+                </div>
+
+                <h2>How Refinement Works</h2>
+                <ol>
+                    <li><strong>Find the worst triangle</strong> &mdash; the one with the thinnest, most extreme shape</li>
+                    <li><strong>Find its circumcenter</strong> &mdash; the center of the circle passing through its three corners. This is the ideal spot to place a new point, because it's as far as possible from all three edges</li>
+                    <li><strong>Check for boundary conflicts</strong> &mdash; if the new point would land too close to a boundary edge, split that boundary edge at its midpoint instead</li>
+                    <li><strong>Insert the new point</strong> &mdash; the mesh re-triangulates around it (just like in Lesson 1)</li>
+                    <li><strong>Repeat</strong> &mdash; check if the new triangles are good; if not, they go on the to-fix list</li>
+                </ol>
+                <p>Watch it happen step by step &mdash; <span style="color: #f85149;">red/orange</span> triangles are bad, <span style="color: #3fb950;">green/blue</span> are good. The red circle shows the circumcircle of the worst triangle.</p>
+
+                <h2>When Does It Stop?</h2>
+                <p>When every triangle meets both criteria: its smallest angle is above the minimum threshold, <em>and</em> its area doesn't exceed what the size field says for that location.</p>
+
+                <div class="controls-panel">
+                    <h3>Try It</h3>
+                    <button id="btn-ref-step" class="btn">Step Once</button>
+                    <button id="btn-ref-play" class="btn">Play</button>
+                    <button id="btn-ref-fast" class="btn">Fast Forward</button>
+                    <button id="btn-ref-reset" class="btn danger">Reset</button>
+                    <div class="slider-group">
+                        <label>Min Angle Threshold: <span id="val-minangle">21</span>&deg;</label>
+                        <input type="range" id="slider-minangle" min="10" max="33" step="1" value="21">
+                    </div>
+                    <div class="stats-panel">
+                        <div>Triangles: <span id="stat-tris">0</span></div>
+                        <div>Points: <span id="stat-pts">0</span></div>
+                        <div>Min Angle: <span id="stat-minang">0</span>&deg;</div>
+                        <div>Steps: <span id="stat-steps">0</span></div>
+                    </div>
+                </div>
+
+                <div class="nav-buttons">
+                    <button class="btn prev-lesson" data-target="sizefield">&larr; Prev</button>
+                    <button class="btn next-lesson" data-target="pipeline">Next: Full Pipeline &rarr;</button>
+                </div>
+            </div>
+            <div class="lesson-canvas">
+                <canvas id="canvas-refinement"></canvas>
+                <div class="canvas-hint">Watch refinement step by step</div>
+            </div>
+        </section>
+
+        <!-- Lesson 5: Full Pipeline -->
+        <section id="lesson-pipeline" class="lesson">
+            <div class="lesson-text">
+                <h1>The Full Meshing Pipeline</h1>
+                <p>Everything from the previous lessons comes together in a single pipeline. Here's what happens when SWMM2D generates a mesh from scratch:</p>
+
+                <div class="pipeline-steps">
+                    <div class="pipe-step" data-step="0">
+                        <div class="step-num">1</div>
+                        <div class="step-text">
+                            <h3>Check Inputs</h3>
+                            <p>Verify the domain polygon is valid and the terrain data file exists</p>
+                        </div>
+                    </div>
+                    <div class="pipe-step" data-step="1">
+                        <div class="step-num">2</div>
+                        <div class="step-text">
+                            <h3>Load Terrain</h3>
+                            <p>Read the elevation data (DEM raster) covering the study area</p>
+                        </div>
+                    </div>
+                    <div class="pipe-step" data-step="2">
+                        <div class="step-num">3</div>
+                        <div class="step-text">
+                            <h3>Compute Size Field</h3>
+                            <p>Analyze terrain roughness to decide where to put detail (Lesson 3)</p>
+                        </div>
+                    </div>
+                    <div class="pipe-step" data-step="3">
+                        <div class="step-num">4</div>
+                        <div class="step-text">
+                            <h3>Triangulate + Enforce Boundaries</h3>
+                            <p>Create Delaunay mesh, force boundary edges, remove exterior (Lessons 1 &amp; 2)</p>
+                        </div>
+                    </div>
+                    <div class="pipe-step" data-step="4">
+                        <div class="step-num">5</div>
+                        <div class="step-text">
+                            <h3>Refine</h3>
+                            <p>Split bad triangles until all are well-shaped and correctly sized (Lesson 4)</p>
+                        </div>
+                    </div>
+                    <div class="pipe-step" data-step="5">
+                        <div class="step-num">6</div>
+                        <div class="step-text">
+                            <h3>Assign Elevations</h3>
+                            <p>Look up terrain height at each mesh vertex &mdash; the flat 2D mesh becomes a 3D surface</p>
+                        </div>
+                    </div>
+                    <div class="pipe-step" data-step="6">
+                        <div class="step-num">7</div>
+                        <div class="step-text">
+                            <h3>Build Final Mesh</h3>
+                            <p>Compute edges, normals, and boundary conditions &mdash; the mesh is ready for the solver</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="controls-panel">
+                    <h3>Interactive Controls</h3>
+                    <button id="btn-pipe-run" class="btn">Run Pipeline</button>
+                    <button id="btn-pipe-step" class="btn">Step Through</button>
+                    <button id="btn-pipe-reset" class="btn danger">Reset</button>
+                    <div class="slider-group">
+                        <label>Color By: </label>
+                        <select id="select-color">
+                            <option value="elevation">Elevation</option>
+                            <option value="quality">Min Angle Quality</option>
+                            <option value="area">Cell Area</option>
+                            <option value="sizefield">Size Field</option>
+                        </select>
+                    </div>
+                    <div class="stats-panel">
+                        <div>Vertices: <span id="pipe-verts">0</span></div>
+                        <div>Triangles: <span id="pipe-tris">0</span></div>
+                        <div>Edges: <span id="pipe-edges">0</span></div>
+                        <div>Min Angle: <span id="pipe-minang">-</span></div>
+                        <div>Pipeline Step: <span id="pipe-current">-</span></div>
+                    </div>
+                </div>
+
+                <div class="concept-box">
+                    <h3>Ready for the GPU</h3>
+                    <p>The final mesh is stored in a format optimized for the GPU &mdash; all the x-coordinates in one array, all the y-coordinates in another, and so on. This lets the GPU process thousands of triangles in parallel when solving the flood equations.</p>
+                </div>
+
+                <div class="nav-buttons">
+                    <button class="btn prev-lesson" data-target="refinement">&larr; Prev</button>
+                    <button class="btn next-lesson" data-target="intro">Back to Start</button>
+                </div>
+            </div>
+            <div class="lesson-canvas">
+                <canvas id="canvas-pipeline"></canvas>
+                <div class="canvas-hint">Watch the full pipeline in 3D</div>
+            </div>
+        </section>
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="js/orbit-controls.js"></script>
+    <script src="js/delaunay2d.js"></script>
+    <script src="js/mesh-visuals.js"></script>
+    <script src="js/lesson-intro.js"></script>
+    <script src="js/lesson-delaunay.js"></script>
+    <script src="js/lesson-cdt.js"></script>
+    <script src="js/lesson-sizefield.js"></script>
+    <script src="js/lesson-refinement.js"></script>
+    <script src="js/lesson-pipeline.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
